@@ -1,0 +1,1385 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FRACTURE — Game Design Document</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg: #0a0a0f;
+            --surface: #12121a;
+            --surface-2: #1a1a28;
+            --border: #2a2a3d;
+            --text: #e8e8f0;
+            --text-muted: #8888a0;
+            --accent: #00d4ff;
+            --accent-2: #ff6b35;
+            --accent-glow: rgba(0, 212, 255, 0.15);
+            --warning: #ffb800;
+            --success: #00e676;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            line-height: 1.7;
+            font-size: 14px;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        /* ── Print Styles ── */
+        @media print {
+            body {
+                background: white;
+                color: #111;
+                font-size: 11pt;
+                line-height: 1.6;
+            }
+            .page { 
+                box-shadow: none; 
+                border: none; 
+                padding: 40px;
+                margin: 0;
+                max-width: 100%;
+            }
+            .cover {
+                background: #111 !important;
+                color: white !important;
+                -webkit-print-color-adjust: exact;
+                print-color-adjust: exact;
+            }
+            .cover * { color: white !important; }
+            .cover .accent { color: #0088cc !important; }
+            .section-tag { 
+                background: #f0f0f0 !important; 
+                color: #333 !important;
+                -webkit-print-color-adjust: exact;
+                print-color-adjust: exact;
+            }
+            .mechanic-card, .level-card, .tech-item {
+                background: #f8f8f8 !important;
+                border: 1px solid #ddd !important;
+                color: #111 !important;
+            }
+            .mechanic-card h4, .level-card h4 { color: #111 !important; }
+            .mechanic-card p, .level-card p { color: #444 !important; }
+            .callout {
+                background: #f0f8ff !important;
+                border-left: 4px solid #0088cc !important;
+                color: #111 !important;
+            }
+            .callout.warn {
+                background: #fff8f0 !important;
+                border-left-color: #cc6600 !important;
+            }
+            table { border-collapse: collapse; }
+            th { background: #f0f0f0 !important; color: #111 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+            td, th { border: 1px solid #ccc !important; color: #111 !important; }
+            .page-break { page-break-before: always; }
+            .no-print { display: none !important; }
+            h1, h2, h3 { color: #111 !important; }
+            .divider { border-color: #ccc !important; }
+        }
+
+        /* ── Layout ── */
+        .page {
+            max-width: 900px;
+            margin: 0 auto;
+            padding: 60px 50px;
+        }
+
+        .page-break {
+            height: 1px;
+            margin: 60px 0;
+        }
+
+        /* ── Cover Page ── */
+        .cover {
+            background: linear-gradient(135deg, #0a0a1a 0%, #0d1528 50%, #0a0a1a 100%);
+            padding: 80px 50px;
+            text-align: center;
+            position: relative;
+            overflow: hidden;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .cover::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: 
+                radial-gradient(circle at 20% 50%, rgba(0, 212, 255, 0.05) 0%, transparent 50%),
+                radial-gradient(circle at 80% 50%, rgba(255, 107, 53, 0.05) 0%, transparent 50%);
+        }
+
+        .cover-content {
+            position: relative;
+            z-index: 1;
+        }
+
+        .doc-type {
+            font-size: 11px;
+            font-weight: 600;
+            letter-spacing: 4px;
+            text-transform: uppercase;
+            color: var(--accent);
+            margin-bottom: 40px;
+        }
+
+        .game-title {
+            font-size: 72px;
+            font-weight: 900;
+            letter-spacing: -2px;
+            line-height: 1;
+            margin-bottom: 12px;
+            background: linear-gradient(135deg, #fff 0%, #aac4d0 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .game-tagline {
+            font-size: 20px;
+            font-weight: 300;
+            color: var(--text-muted);
+            letter-spacing: 6px;
+            text-transform: uppercase;
+            margin-bottom: 50px;
+        }
+
+        .cover-meta {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 30px;
+            max-width: 600px;
+            margin: 0 auto;
+            text-align: center;
+        }
+
+        .cover-meta-item {
+            padding: 16px;
+        }
+
+        .cover-meta-label {
+            font-size: 10px;
+            font-weight: 600;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            color: var(--text-muted);
+            margin-bottom: 6px;
+        }
+
+        .cover-meta-value {
+            font-size: 14px;
+            font-weight: 600;
+            color: var(--text);
+        }
+
+        .accent { color: var(--accent); }
+
+        /* ── Section Headers ── */
+        .section-tag {
+            display: inline-block;
+            font-size: 10px;
+            font-weight: 700;
+            letter-spacing: 3px;
+            text-transform: uppercase;
+            color: var(--accent);
+            background: var(--accent-glow);
+            padding: 6px 14px;
+            border-radius: 4px;
+            margin-bottom: 16px;
+        }
+
+        h1 {
+            font-size: 36px;
+            font-weight: 800;
+            letter-spacing: -1px;
+            line-height: 1.2;
+            margin-bottom: 10px;
+            color: var(--text);
+        }
+
+        h2 {
+            font-size: 24px;
+            font-weight: 700;
+            letter-spacing: -0.5px;
+            margin-top: 40px;
+            margin-bottom: 12px;
+            color: var(--text);
+        }
+
+        h3 {
+            font-size: 18px;
+            font-weight: 600;
+            margin-top: 28px;
+            margin-bottom: 10px;
+            color: var(--text);
+        }
+
+        h4 {
+            font-size: 15px;
+            font-weight: 600;
+            margin-top: 20px;
+            margin-bottom: 8px;
+        }
+
+        p {
+            margin-bottom: 14px;
+            color: var(--text-muted);
+        }
+
+        p.lead {
+            font-size: 16px;
+            line-height: 1.8;
+            color: var(--text);
+            font-weight: 300;
+        }
+
+        .divider {
+            border: none;
+            border-top: 1px solid var(--border);
+            margin: 40px 0;
+        }
+
+        /* ── Callout Boxes ── */
+        .callout {
+            background: var(--accent-glow);
+            border-left: 3px solid var(--accent);
+            padding: 18px 22px;
+            border-radius: 0 8px 8px 0;
+            margin: 20px 0;
+        }
+
+        .callout.warn {
+            background: rgba(255, 184, 0, 0.08);
+            border-left-color: var(--warning);
+        }
+
+        .callout p {
+            margin: 0;
+            color: var(--text);
+            font-size: 13px;
+        }
+
+        .callout strong {
+            color: var(--accent);
+        }
+
+        .callout.warn strong {
+            color: var(--warning);
+        }
+
+        /* ── Mechanic Cards ── */
+        .card-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 16px;
+            margin: 20px 0;
+        }
+
+        .mechanic-card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 22px;
+        }
+
+        .mechanic-card .icon {
+            font-size: 28px;
+            margin-bottom: 10px;
+        }
+
+        .mechanic-card h4 {
+            font-size: 15px;
+            font-weight: 700;
+            margin: 0 0 8px 0;
+            color: var(--text);
+        }
+
+        .mechanic-card p {
+            font-size: 13px;
+            margin: 0;
+            color: var(--text-muted);
+            line-height: 1.6;
+        }
+
+        /* ── Level Cards ── */
+        .level-card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 24px;
+            margin: 14px 0;
+            display: grid;
+            grid-template-columns: 80px 1fr;
+            gap: 20px;
+            align-items: start;
+        }
+
+        .level-number {
+            font-size: 40px;
+            font-weight: 900;
+            color: var(--accent);
+            line-height: 1;
+            text-align: center;
+            padding-top: 4px;
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        .level-card h4 {
+            font-size: 17px;
+            font-weight: 700;
+            margin: 0 0 4px 0;
+            color: var(--text);
+        }
+
+        .level-card .level-subtitle {
+            font-size: 11px;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            color: var(--accent);
+            font-weight: 600;
+            margin-bottom: 10px;
+        }
+
+        .level-card p {
+            font-size: 13px;
+            margin: 0 0 8px 0;
+        }
+
+        .level-card ul {
+            margin: 0;
+            padding-left: 18px;
+        }
+
+        .level-card li {
+            font-size: 13px;
+            color: var(--text-muted);
+            margin-bottom: 4px;
+        }
+
+        /* ── Tables ── */
+        table {
+            width: 100%;
+            border-collapse: separate;
+            border-spacing: 0;
+            margin: 20px 0;
+            font-size: 13px;
+            border-radius: 8px;
+            overflow: hidden;
+            border: 1px solid var(--border);
+        }
+
+        th {
+            background: var(--surface-2);
+            color: var(--text);
+            font-weight: 600;
+            text-align: left;
+            padding: 12px 16px;
+            font-size: 11px;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+            border-bottom: 1px solid var(--border);
+        }
+
+        td {
+            padding: 12px 16px;
+            border-bottom: 1px solid var(--border);
+            color: var(--text-muted);
+        }
+
+        tr:last-child td {
+            border-bottom: none;
+        }
+
+        /* ── Tech Stack ── */
+        .tech-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 12px;
+            margin: 20px 0;
+        }
+
+        .tech-item {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 16px 20px;
+        }
+
+        .tech-item .tech-label {
+            font-size: 10px;
+            font-weight: 700;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            color: var(--accent);
+            margin-bottom: 4px;
+        }
+
+        .tech-item .tech-value {
+            font-size: 14px;
+            font-weight: 600;
+            color: var(--text);
+        }
+
+        .tech-item .tech-detail {
+            font-size: 12px;
+            color: var(--text-muted);
+            margin-top: 4px;
+        }
+
+        /* ── Timeline ── */
+        .timeline {
+            position: relative;
+            margin: 24px 0;
+            padding-left: 30px;
+        }
+
+        .timeline::before {
+            content: '';
+            position: absolute;
+            left: 8px;
+            top: 6px;
+            bottom: 6px;
+            width: 2px;
+            background: var(--border);
+        }
+
+        .timeline-item {
+            position: relative;
+            margin-bottom: 24px;
+        }
+
+        .timeline-item::before {
+            content: '';
+            position: absolute;
+            left: -26px;
+            top: 6px;
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background: var(--accent);
+            border: 2px solid var(--bg);
+        }
+
+        .timeline-item .time-label {
+            font-size: 11px;
+            font-weight: 700;
+            color: var(--accent);
+            letter-spacing: 1px;
+            text-transform: uppercase;
+            margin-bottom: 4px;
+        }
+
+        .timeline-item h4 {
+            font-size: 15px;
+            font-weight: 600;
+            margin: 0 0 6px 0;
+            color: var(--text);
+        }
+
+        .timeline-item p {
+            font-size: 13px;
+            margin: 0;
+        }
+
+        /* ── Lists ── */
+        ul {
+            padding-left: 20px;
+            margin: 10px 0 20px 0;
+        }
+
+        li {
+            margin-bottom: 6px;
+            color: var(--text-muted);
+        }
+
+        li strong {
+            color: var(--text);
+        }
+
+        /* ── Puzzle Example Box ── */
+        .puzzle-example {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 24px;
+            margin: 16px 0;
+        }
+
+        .puzzle-example h4 {
+            margin: 0 0 6px 0;
+            color: var(--text);
+        }
+
+        .puzzle-example .puzzle-type {
+            font-size: 10px;
+            font-weight: 700;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            color: var(--accent-2);
+            margin-bottom: 12px;
+        }
+
+        .puzzle-example .puzzle-desc {
+            font-size: 13px;
+            color: var(--text-muted);
+            margin-bottom: 12px;
+        }
+
+        .puzzle-example .puzzle-math {
+            font-family: 'JetBrains Mono', monospace;
+            background: var(--bg);
+            padding: 14px 18px;
+            border-radius: 6px;
+            font-size: 13px;
+            color: var(--accent);
+            margin-bottom: 12px;
+            border: 1px solid var(--border);
+        }
+
+        .puzzle-example .puzzle-result {
+            font-size: 13px;
+            color: var(--success);
+            font-weight: 500;
+        }
+
+        /* ── Footer ── */
+        .doc-footer {
+            text-align: center;
+            padding: 40px;
+            color: var(--text-muted);
+            font-size: 12px;
+            border-top: 1px solid var(--border);
+            margin-top: 60px;
+        }
+
+        /* ── Print Button ── */
+        .print-bar {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            background: var(--surface);
+            border-bottom: 1px solid var(--border);
+            padding: 12px 30px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            z-index: 1000;
+        }
+
+        .print-bar span {
+            font-size: 13px;
+            color: var(--text-muted);
+        }
+
+        .print-btn {
+            background: var(--accent);
+            color: #000;
+            border: none;
+            padding: 10px 28px;
+            font-size: 13px;
+            font-weight: 700;
+            border-radius: 6px;
+            cursor: pointer;
+            font-family: 'Inter', sans-serif;
+            letter-spacing: 0.5px;
+        }
+
+        .print-btn:hover {
+            opacity: 0.9;
+        }
+
+        .spacer-top {
+            height: 56px;
+        }
+
+        /* ── Status Badge ── */
+        .status-badge {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 4px;
+            font-size: 11px;
+            font-weight: 700;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+        }
+        .status-badge.draft {
+            background: rgba(255, 184, 0, 0.15);
+            color: var(--warning);
+        }
+        .status-badge.approved {
+            background: rgba(0, 230, 118, 0.15);
+            color: var(--success);
+        }
+
+        /* responsive */
+        @media (max-width: 700px) {
+            .page { padding: 30px 20px; }
+            .cover { padding: 50px 20px; }
+            .game-title { font-size: 48px; }
+            .cover-meta { grid-template-columns: 1fr; gap: 10px; }
+            .card-grid { grid-template-columns: 1fr; }
+            .tech-grid { grid-template-columns: 1fr; }
+            .level-card { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+
+<!-- Print Bar -->
+<div class="print-bar no-print">
+    <span>FRACTURE — Game Design Document v1.0</span>
+    <button class="print-btn" onclick="window.print()">⬇ SAVE AS PDF</button>
+</div>
+<div class="spacer-top no-print"></div>
+
+<!-- ════════════════════════════════════════ -->
+<!-- COVER PAGE -->
+<!-- ════════════════════════════════════════ -->
+<div class="cover">
+    <div class="cover-content">
+        <div class="doc-type">Game Design Document</div>
+        <div class="game-title">FRACTURE</div>
+        <div class="game-tagline">Reality is broken. Solve it.</div>
+        
+        <div class="cover-meta">
+            <div class="cover-meta-item">
+                <div class="cover-meta-label">Category</div>
+                <div class="cover-meta-value">Senior (14–16)</div>
+            </div>
+            <div class="cover-meta-item">
+                <div class="cover-meta-label">Platform</div>
+                <div class="cover-meta-value">Windows (.exe)</div>
+            </div>
+            <div class="cover-meta-item">
+                <div class="cover-meta-label">Engine</div>
+                <div class="cover-meta-value">Unity 2022 LTS</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="page">
+
+    <!-- ════════════════════════════════════════ -->
+    <!-- 1. PROJECT OVERVIEW -->
+    <!-- ════════════════════════════════════════ -->
+    <div class="section-tag">01 — Project Overview</div>
+    <h1>Project Overview</h1>
+    
+    <table>
+        <tr><th style="width:200px;">Field</th><th>Details</th></tr>
+        <tr><td><strong>Project Title</strong></td><td>FRACTURE</td></tr>
+        <tr><td><strong>Genre</strong></td><td>3D Physics Puzzle / Platformer</td></tr>
+        <tr><td><strong>Platform</strong></td><td>Windows PC (.exe)</td></tr>
+        <tr><td><strong>Engine</strong></td><td>Unity 2022 LTS (Universal Render Pipeline)</td></tr>
+        <tr><td><strong>Category</strong></td><td>Senior — 14–16 Years</td></tr>
+        <tr><td><strong>Team Members</strong></td><td><em>[To be filled by team]</em></td></tr>
+        <tr><td><strong>Document Status</strong></td><td><span class="status-badge draft">DRAFT — AWAITING APPROVAL</span></td></tr>
+        <tr><td><strong>Last Updated</strong></td><td>August 2026</td></tr>
+    </table>
+
+    <hr class="divider">
+
+    <!-- ════════════════════════════════════════ -->
+    <!-- 2. CENTRAL IDEA -->
+    <!-- ════════════════════════════════════════ -->
+    <div class="section-tag">02 — Central Idea</div>
+    <h1>The Core Concept</h1>
+
+    <p class="lead">
+        <strong>FRACTURE</strong> is a first-person 3D puzzle game set in a world where reality has shattered 
+        into unstable fragments. The player takes on the role of a <strong>Dimensional Engineer</strong> — 
+        the only person capable of stabilizing the fractured reality by solving <strong>math and physics-based 
+        puzzles</strong> that physically reshape the environment around them.
+    </p>
+
+    <div class="callout">
+        <p><strong>One-Line Pitch:</strong> "Solve math and physics puzzles to un-break reality in a world where buildings fold, gravity shifts, and dimensions collapse around you."</p>
+    </div>
+
+    <h2>Theme Interpretation</h2>
+    <p>
+        The game explores the theme of <strong>"Design Thinking Through Problem-Solving"</strong>. Every puzzle 
+        in FRACTURE requires the player to observe, analyze, hypothesize, and test — mirroring the real-world 
+        design thinking process. The fractured dimension serves as a metaphor: complex problems look chaotic 
+        and overwhelming, but with structured thinking and the right calculations, any broken system can be restored.
+    </p>
+
+    <h2>What Problem Does This Game Address?</h2>
+    <p>
+        FRACTURE is designed to make <strong>math and physics feel tangible and exciting</strong>. Instead of 
+        solving equations on paper, players see their calculations physically reshape the world — a bridge 
+        assembles mid-air when you calculate the right trajectory, a building unfolds when you solve the 
+        geometry. The game demonstrates that math isn't abstract; it's the language that holds reality together.
+    </p>
+
+    <div class="page-break"></div>
+
+    <!-- ════════════════════════════════════════ -->
+    <!-- 3. GAMEPLAY MECHANICS -->
+    <!-- ════════════════════════════════════════ -->
+    <div class="section-tag">03 — Gameplay &amp; Mechanics</div>
+    <h1>Core Gameplay</h1>
+
+    <p class="lead">
+        FRACTURE combines three interlocking systems: a <strong>Reality Distortion Engine</strong> that 
+        warps the environment, <strong>Physics-Based Math Puzzles</strong> that the player solves to 
+        stabilize reality, and <strong>Traversal Mechanics</strong> for navigating the fractured world.
+    </p>
+
+    <h2>Pillar 1 — Fractured Reality (The World)</h2>
+    <p>The game environment is actively unstable. Players see and experience:</p>
+
+    <div class="card-grid">
+        <div class="mechanic-card">
+            <div class="icon">🏗️</div>
+            <h4>Folding Architecture</h4>
+            <p>Buildings, walls, and platforms rotate and fold in real-time around pivot points — creating impossible geometry the player must navigate.</p>
+        </div>
+        <div class="mechanic-card">
+            <div class="icon">🪞</div>
+            <h4>Mirrored Surfaces</h4>
+            <p>Floors and walls reflect and tile kaleidoscopically using shader effects, creating disorienting but visually stunning environments.</p>
+        </div>
+        <div class="mechanic-card">
+            <div class="icon">⬇️</div>
+            <h4>Gravity Zones</h4>
+            <p>Different areas of each level have different gravity directions. Walk on walls, ceilings, or float in zero-G zones.</p>
+        </div>
+        <div class="mechanic-card">
+            <div class="icon">👻</div>
+            <h4>Phase-Shifting Objects</h4>
+            <p>Platforms and walls phase in and out of existence on a cycle. Players must time movements or solve puzzles to stabilize them.</p>
+        </div>
+    </div>
+
+    <h2>Pillar 2 — Math &amp; Physics Puzzles (The Brain)</h2>
+    <p>
+        Puzzles are not abstract UI pop-ups — they are <strong>physical objects in the 3D world</strong>. 
+        The player interacts with holographic puzzle panels, and the solution plays out in the environment 
+        through real physics simulations.
+    </p>
+
+    <div class="puzzle-example">
+        <div class="puzzle-type">Puzzle Type: Trajectory Calculation</div>
+        <h4>🔧 Example: "Bridge Builder"</h4>
+        <p class="puzzle-desc">
+            A massive gap blocks your path. Floating in the void are bridge segments. 
+            A holographic panel asks you to calculate the launch angle and force needed 
+            to shoot each segment into position.
+        </p>
+        <div class="puzzle-math">
+            Given: Distance = 20m, Gravity = 9.8 m/s²<br>
+            Find: Launch angle (θ) for projectile to land at target<br>
+            → θ = 0.5 × arcsin(g × d / v²)
+        </div>
+        <p class="puzzle-result">✓ Correct answer → Bridge segments launch and assemble mid-air with particle effects</p>
+    </div>
+
+    <div class="puzzle-example">
+        <div class="puzzle-type">Puzzle Type: Geometry / Spatial</div>
+        <h4>🔧 Example: "Unfold the Tower"</h4>
+        <p class="puzzle-desc">
+            A collapsed building blocks your path. Its faces are folded inward like origami. 
+            You must figure out the correct rotation sequence (90°, 180°, 270°) for each 
+            face to unfold the building back to its original shape.
+        </p>
+        <div class="puzzle-math">
+            Face A → Rotate 180° on X-axis<br>
+            Face B → Rotate 90° on Z-axis<br>
+            Face C → Rotate 270° on Y-axis
+        </div>
+        <p class="puzzle-result">✓ Correct sequence → Building dramatically unfolds and locks into place</p>
+    </div>
+
+    <div class="puzzle-example">
+        <div class="puzzle-type">Puzzle Type: Reflection / Optics</div>
+        <h4>🔧 Example: "Light Path"</h4>
+        <p class="puzzle-desc">
+            An energy beam must reach a locked portal. The player places and angles mirrors 
+            to bounce the beam through the fractured space, calculating reflection angles.
+        </p>
+        <div class="puzzle-math">
+            Law of Reflection: angle of incidence = angle of reflection<br>
+            Mirror 1 → 45° placement (beam turns 90°)<br>
+            Mirror 2 → 30° placement (beam turns 60°)
+        </div>
+        <p class="puzzle-result">✓ Beam reaches target → Portal activates with energy ripple effect</p>
+    </div>
+
+    <div class="puzzle-example">
+        <div class="puzzle-type">Puzzle Type: Force &amp; Balance</div>
+        <h4>🔧 Example: "Equilibrium"</h4>
+        <p class="puzzle-desc">
+            A seesaw platform spans a chasm. Objects of different masses sit on shelves. 
+            The player must place the right combination of objects to balance the platform 
+            and create a stable crossing.
+        </p>
+        <div class="puzzle-math">
+            Torque balance: m₁ × d₁ = m₂ × d₂<br>
+            Left side: 5kg at 3m from pivot = 15 N·m<br>
+            Right side: Need 15 N·m → 3kg at 5m from pivot ✓
+        </div>
+        <p class="puzzle-result">✓ Platform stabilizes → Player can safely cross</p>
+    </div>
+
+    <h2>Pillar 3 — Traversal (The Movement)</h2>
+    <p>Between puzzles, players navigate the fractured world using:</p>
+    <ul>
+        <li><strong>Standard FPS Movement</strong> — WASD + mouse look, jump, crouch</li>
+        <li><strong>Gravity Transitions</strong> — Smooth rotation when entering different gravity zones</li>
+        <li><strong>Phase-Dash</strong> — Short burst through glitching/phasing walls (cooldown-based)</li>
+        <li><strong>Grapple Points</strong> — Hookshot to marked anchor points to cross chasms</li>
+    </ul>
+
+    <div class="page-break"></div>
+
+    <!-- ════════════════════════════════════════ -->
+    <!-- 4. LEVEL DESIGN -->
+    <!-- ════════════════════════════════════════ -->
+    <div class="section-tag">04 — Level Design</div>
+    <h1>Level Progression</h1>
+
+    <p class="lead">
+        The game features 4 levels of escalating complexity. Each level introduces new mechanics, 
+        puzzle types, and reality distortion effects — building on the previous level's foundation.
+    </p>
+
+    <div class="level-card">
+        <div class="level-number">01</div>
+        <div>
+            <div class="level-subtitle">Tutorial</div>
+            <h4>CRACK</h4>
+            <p>The first signs of fracture. A relatively stable environment with minor distortions. Teaches core controls and introduces the first puzzle type.</p>
+            <ul>
+                <li><strong>Setting:</strong> Semi-intact laboratory / research facility</li>
+                <li><strong>Reality Effects:</strong> Small cracks in walls revealing void, subtle object floating</li>
+                <li><strong>Puzzle Focus:</strong> Trajectory calculation (1-2 simple puzzles)</li>
+                <li><strong>New Mechanic:</strong> Basic movement, puzzle panel interaction</li>
+                <li><strong>Duration:</strong> ~3 minutes</li>
+            </ul>
+        </div>
+    </div>
+
+    <div class="level-card">
+        <div class="level-number">02</div>
+        <div>
+            <div class="level-subtitle">Escalation</div>
+            <h4>SHATTER</h4>
+            <p>Reality breaks further. A city fragment suspended in void with gravity zones and folding buildings. Multiple puzzle types introduced.</p>
+            <ul>
+                <li><strong>Setting:</strong> Fractured city block floating in a void</li>
+                <li><strong>Reality Effects:</strong> Buildings folding, 2 gravity zones (floor + wall), phasing platforms</li>
+                <li><strong>Puzzle Focus:</strong> Geometry (building unfold) + Reflection (light beam)</li>
+                <li><strong>New Mechanic:</strong> Gravity zone transitions, phase-dash</li>
+                <li><strong>Duration:</strong> ~5 minutes</li>
+            </ul>
+        </div>
+    </div>
+
+    <div class="level-card">
+        <div class="level-number">03</div>
+        <div>
+            <div class="level-subtitle">Pressure</div>
+            <h4>COLLAPSE</h4>
+            <p>The fracture is accelerating. Timed sequences, multi-step puzzles, and heavy environmental distortion. The floor mirrors beneath you.</p>
+            <ul>
+                <li><strong>Setting:</strong> Industrial complex breaking apart in real-time</li>
+                <li><strong>Reality Effects:</strong> Kaleidoscopic floor, all gravity directions active, continuous folding</li>
+                <li><strong>Puzzle Focus:</strong> Force/Balance + combined trajectory-reflection chain puzzle</li>
+                <li><strong>New Mechanic:</strong> Timed puzzle sequences, grapple points</li>
+                <li><strong>Duration:</strong> ~6 minutes</li>
+            </ul>
+        </div>
+    </div>
+
+    <div class="level-card">
+        <div class="level-number">04</div>
+        <div>
+            <div class="level-subtitle">Finale</div>
+            <h4>RESTORE</h4>
+            <p>The final confrontation. One massive multi-stage puzzle that combines ALL previously learned mechanics. Reality rebuilds piece by piece as the player solves each stage.</p>
+            <ul>
+                <li><strong>Setting:</strong> The epicenter of the fracture — a void with floating reality shards</li>
+                <li><strong>Reality Effects:</strong> Maximum distortion → progressively stabilizes as puzzles are solved</li>
+                <li><strong>Puzzle Focus:</strong> Multi-stage mega-puzzle using ALL puzzle types in sequence</li>
+                <li><strong>Climax:</strong> Final solution triggers full reality restoration — dramatic cinematic</li>
+                <li><strong>Duration:</strong> ~6 minutes</li>
+            </ul>
+        </div>
+    </div>
+
+    <div class="callout">
+        <p><strong>Total Playtime:</strong> Approximately 15–20 minutes for a complete playthrough. This is optimal for competition evaluation — long enough to demonstrate depth, short enough to hold attention.</p>
+    </div>
+
+    <div class="page-break"></div>
+
+    <!-- ════════════════════════════════════════ -->
+    <!-- 5. VISUAL & AUDIO DESIGN -->
+    <!-- ════════════════════════════════════════ -->
+    <div class="section-tag">05 — Art &amp; Audio Direction</div>
+    <h1>Visual &amp; Audio Design</h1>
+
+    <h2>Visual Style: "Geometric Sci-Fi"</h2>
+    <p>
+        A clean, architectural aesthetic combining brutalist structures with sci-fi holographic 
+        elements. The environment is dark and moody with bright accent lighting along fracture lines — 
+        creating high visual contrast that looks stunning in screenshots and video.
+    </p>
+
+    <table>
+        <tr><th>Element</th><th>Design Direction</th></tr>
+        <tr>
+            <td><strong>Environment</strong></td>
+            <td>Dark concrete/metal architecture. Clean geometric shapes. Inspired by brutalist design + Interstellar's tesseract.</td>
+        </tr>
+        <tr>
+            <td><strong>Fracture Effects</strong></td>
+            <td>Glowing cyan/orange emissive lines along cracks. Particle systems flowing from fractures. Screen-space distortion near unstable areas.</td>
+        </tr>
+        <tr>
+            <td><strong>Puzzle UI</strong></td>
+            <td>Holographic panels floating in space. Cyan wireframe with soft glow. Clean, readable typography.</td>
+        </tr>
+        <tr>
+            <td><strong>Lighting</strong></td>
+            <td>Volumetric lighting through fractures. Point lights in cyan/orange accent colors. Dark ambient with dramatic spotlights.</td>
+        </tr>
+        <tr>
+            <td><strong>Post-Processing</strong></td>
+            <td>Bloom on emissive materials. Chromatic aberration near distortions. Vignette. Color grading: cool blue tones with warm accents.</td>
+        </tr>
+        <tr>
+            <td><strong>Skybox</strong></td>
+            <td>Deep void with floating reality shards. Subtle nebula-like colors. No traditional sky.</td>
+        </tr>
+    </table>
+
+    <h2>3D Asset Sources</h2>
+    <p>All 3D models will be sourced from free asset libraries and properly credited:</p>
+    <ul>
+        <li><strong>Unity Asset Store</strong> — Free architectural packs, sci-fi props</li>
+        <li><strong>Sketchfab</strong> — CC-licensed models (buildings, platforms, props)</li>
+        <li><strong>Kenney.nl</strong> — Free modular building/prototype assets</li>
+        <li><strong>itch.io</strong> — Free game asset packs</li>
+    </ul>
+
+    <h2>Audio Design</h2>
+    <table>
+        <tr><th>Element</th><th>Direction</th><th>Source</th></tr>
+        <tr>
+            <td><strong>Ambient Music</strong></td>
+            <td>Dark, atmospheric synth. Tense and mysterious. Increases intensity per level.</td>
+            <td>AI-generated (Suno / Udio) + edited</td>
+        </tr>
+        <tr>
+            <td><strong>Puzzle Solve SFX</strong></td>
+            <td>Satisfying crystalline "lock-in" chime + deep bass rumble</td>
+            <td>Freesound.org + AI-generated</td>
+        </tr>
+        <tr>
+            <td><strong>Reality Distortion</strong></td>
+            <td>Low-frequency rumbles, glass cracking, spatial whooshes</td>
+            <td>Freesound.org</td>
+        </tr>
+        <tr>
+            <td><strong>UI / Interaction</strong></td>
+            <td>Subtle sci-fi clicks, holographic activation sounds</td>
+            <td>Freesound.org</td>
+        </tr>
+    </table>
+
+    <div class="page-break"></div>
+
+    <!-- ════════════════════════════════════════ -->
+    <!-- 6. TECHNICAL ARCHITECTURE -->
+    <!-- ════════════════════════════════════════ -->
+    <div class="section-tag">06 — Technical Architecture</div>
+    <h1>Technical Execution</h1>
+
+    <h2>Technology Stack</h2>
+    <div class="tech-grid">
+        <div class="tech-item">
+            <div class="tech-label">Engine</div>
+            <div class="tech-value">Unity 2022 LTS</div>
+            <div class="tech-detail">Long-term support build for stability</div>
+        </div>
+        <div class="tech-item">
+            <div class="tech-label">Render Pipeline</div>
+            <div class="tech-value">URP (Universal)</div>
+            <div class="tech-detail">Post-processing, shader graph, optimized for PC</div>
+        </div>
+        <div class="tech-item">
+            <div class="tech-label">Language</div>
+            <div class="tech-value">C# (.NET)</div>
+            <div class="tech-detail">All game logic, puzzle systems, player controller</div>
+        </div>
+        <div class="tech-item">
+            <div class="tech-label">Physics</div>
+            <div class="tech-value">Unity Physics (PhysX)</div>
+            <div class="tech-detail">Rigidbodies, colliders, raycasting, custom gravity</div>
+        </div>
+        <div class="tech-item">
+            <div class="tech-label">Build Target</div>
+            <div class="tech-value">Windows x64 (.exe)</div>
+            <div class="tech-detail">Standalone PC build</div>
+        </div>
+        <div class="tech-item">
+            <div class="tech-label">Version Control</div>
+            <div class="tech-value">Git / GitHub</div>
+            <div class="tech-detail">Full project history and collaboration</div>
+        </div>
+    </div>
+
+    <h2>Core Systems Architecture</h2>
+    <table>
+        <tr><th>System</th><th>Responsibility</th><th>Key Implementation</th></tr>
+        <tr>
+            <td><strong>Player Controller</strong></td>
+            <td>FPS movement, camera, interaction</td>
+            <td>Rigidbody-based with custom gravity alignment. Raycasting for puzzle panel interaction.</td>
+        </tr>
+        <tr>
+            <td><strong>Gravity Manager</strong></td>
+            <td>Per-zone gravity direction</td>
+            <td>Trigger colliders define zones. On enter: lerp <code>Physics.gravity</code> + rotate player orientation.</td>
+        </tr>
+        <tr>
+            <td><strong>Puzzle System</strong></td>
+            <td>Puzzle logic, validation, rewards</td>
+            <td>Modular ScriptableObject-based puzzles. Input UI overlay. Physics-based result playback.</td>
+        </tr>
+        <tr>
+            <td><strong>Reality Distortion</strong></td>
+            <td>Environmental effects</td>
+            <td>Animated transforms (rotation/position). Shader effects via Shader Graph. Coroutine-driven sequences.</td>
+        </tr>
+        <tr>
+            <td><strong>Level Manager</strong></td>
+            <td>Scene loading, progression</td>
+            <td>Async scene loading. Progress tracking via static GameManager.</td>
+        </tr>
+        <tr>
+            <td><strong>Audio Manager</strong></td>
+            <td>Music, SFX, spatial audio</td>
+            <td>Singleton pattern. Adaptive music intensity per level. 3D spatial SFX on distortion events.</td>
+        </tr>
+    </table>
+
+    <div class="page-break"></div>
+
+    <!-- ════════════════════════════════════════ -->
+    <!-- 7. IMPLEMENTATION PLAN -->
+    <!-- ════════════════════════════════════════ -->
+    <div class="section-tag">07 — Implementation Plan</div>
+    <h1>Development Roadmap</h1>
+
+    <div class="callout warn">
+        <p><strong>⚠️ Important:</strong> This timeline assumes a focused development sprint. Milestones should be reviewed weekly. Cut scope from later levels before cutting from core mechanics.</p>
+    </div>
+
+    <div class="timeline">
+        <div class="timeline-item">
+            <div class="time-label">Phase 1 — Foundation (Days 1–3)</div>
+            <h4>Project Setup &amp; Core Mechanics</h4>
+            <p>Unity project setup with URP. Import base assets. Build FPS player controller with Rigidbody physics. Implement basic gravity zone system. Create test scene with placeholder geometry.</p>
+        </div>
+        <div class="timeline-item">
+            <div class="time-label">Phase 2 — Puzzle System (Days 4–6)</div>
+            <h4>Puzzle Framework &amp; First Puzzles</h4>
+            <p>Build modular puzzle system (ScriptableObject-based). Implement puzzle UI overlay. Create first two puzzle types: trajectory calculation + geometry rotation. Wire up physics-based result playback.</p>
+        </div>
+        <div class="timeline-item">
+            <div class="time-label">Phase 3 — Reality Effects (Days 7–8)</div>
+            <h4>Distortion &amp; Visual Polish</h4>
+            <p>Implement building fold animations. Create fracture-line emissive materials. Set up post-processing (bloom, chromatic aberration, vignette). Build phase-shifting system for objects.</p>
+        </div>
+        <div class="timeline-item">
+            <div class="time-label">Phase 4 — Level Building (Days 9–12)</div>
+            <h4>Build All 4 Levels</h4>
+            <p>Design and build Level 1 (tutorial) → Level 2 (city) → Level 3 (industrial) → Level 4 (finale). Place puzzles, gravity zones, traversal elements. Import and position 3D models. Lighting passes per level.</p>
+        </div>
+        <div class="timeline-item">
+            <div class="time-label">Phase 5 — Audio &amp; UI (Days 13–14)</div>
+            <h4>Sound, Music, Menus</h4>
+            <p>Generate and edit background music tracks. Add SFX to all interactions. Build main menu, pause menu, level-complete screen. HUD elements (crosshair, puzzle prompts).</p>
+        </div>
+        <div class="timeline-item">
+            <div class="time-label">Phase 6 — Polish &amp; Build (Days 15–17)</div>
+            <h4>Testing, Fixing, Final Build</h4>
+            <p>Full playthrough testing. Bug fixes and collision cleanup. Performance optimization. Build final .exe. Record gameplay video (30-60 sec). Record design showcase video.</p>
+        </div>
+        <div class="timeline-item">
+            <div class="time-label">Phase 7 — Submission (Day 17–18)</div>
+            <h4>Documentation &amp; Submit</h4>
+            <p>Finalize Game Design Document (this PDF). Write AI Usage Log. Take 2-5 screenshots. Package all deliverables. Submit.</p>
+        </div>
+    </div>
+
+    <div class="page-break"></div>
+
+    <!-- ════════════════════════════════════════ -->
+    <!-- 8. KEY DESIGN DECISIONS -->
+    <!-- ════════════════════════════════════════ -->
+    <div class="section-tag">08 — Design Decisions</div>
+    <h1>Key Design Decisions</h1>
+
+    <h3>1. Why First-Person Perspective?</h3>
+    <p>
+        First-person creates <strong>maximum immersion</strong> in the fractured world. When buildings fold 
+        around you and gravity shifts, the effect is visceral and disorienting in a way third-person 
+        cannot achieve. It also makes puzzle interaction more intuitive — look at a panel, interact with it.
+    </p>
+
+    <h3>2. Why Physical Math Puzzles Instead of UI-Based?</h3>
+    <p>
+        Showing the <strong>result of a calculation play out in real physics</strong> creates a direct 
+        connection between abstract math and tangible outcomes. A bridge assembling mid-air because YOU 
+        calculated the trajectory is far more satisfying than a "correct!" pop-up. This is the core 
+        innovation of the game.
+    </p>
+
+    <h3>3. Why 4 Short Levels Instead of 1 Long Level?</h3>
+    <p>
+        Multiple levels allow us to <strong>gradually escalate complexity</strong>, introduce mechanics 
+        one at a time, and create distinct visual identities per environment. For competition evaluation, 
+        it also shows <strong>range and progression design thinking</strong>.
+    </p>
+
+    <h3>4. Why Dark Environment with Bright Accents?</h3>
+    <p>
+        High contrast makes <strong>fracture effects pop visually</strong>. Glowing emissive lines on dark 
+        concrete is dramatic in screenshots and video. It also <strong>guides the player's eye</strong> — 
+        bright elements are interactive, dark elements are structural.
+    </p>
+
+    <h3>5. Why Unity Over Other Engines?</h3>
+    <p>
+        Unity provides the best balance of <strong>built-in physics, shader tools, and ease of .exe export</strong> 
+        for this scope. Its Universal Render Pipeline offers post-processing effects that would require 
+        significant custom work in other engines. The Asset Store also provides the widest selection of 
+        free architectural assets we need.
+    </p>
+
+    <div class="page-break"></div>
+
+    <!-- ════════════════════════════════════════ -->
+    <!-- 9. IMPROVEMENTS DURING DEVELOPMENT -->
+    <!-- ════════════════════════════════════════ -->
+    <div class="section-tag">09 — Iteration &amp; Improvements</div>
+    <h1>Planned Iteration Process</h1>
+    
+    <p>
+        Development will follow an iterative design process. Below are anticipated improvement areas 
+        and our approach to addressing them:
+    </p>
+
+    <table>
+        <tr><th>Area</th><th>Potential Issue</th><th>Planned Improvement</th></tr>
+        <tr>
+            <td><strong>Puzzle Difficulty</strong></td>
+            <td>Math problems too hard or too easy for target audience</td>
+            <td>Playtesting with team members after each puzzle is built. Adjust numbers and add/remove hints dynamically.</td>
+        </tr>
+        <tr>
+            <td><strong>Motion Sickness</strong></td>
+            <td>Gravity shifts and folding environments may cause discomfort</td>
+            <td>Smooth camera transitions (lerp, not snap). Optional reduced-motion mode. Crosshair anchor point.</td>
+        </tr>
+        <tr>
+            <td><strong>Player Guidance</strong></td>
+            <td>Players may not know where to go in fractured environments</td>
+            <td>Subtle particle trails leading to objectives. Bright accent lighting on interactive elements. Audio cues from puzzle direction.</td>
+        </tr>
+        <tr>
+            <td><strong>Performance</strong></td>
+            <td>Reality distortion effects may be GPU-heavy</td>
+            <td>LOD groups on models. Shader complexity scaling. Occlusion culling. Target 60 FPS on mid-range hardware.</td>
+        </tr>
+        <tr>
+            <td><strong>Collision Bugs</strong></td>
+            <td>Moving/rotating geometry may cause physics glitches</td>
+            <td>Use kinematic rigidbodies for animated objects. Collision layers to prevent player clipping. Continuous collision detection.</td>
+        </tr>
+    </table>
+
+    <div class="page-break"></div>
+
+    <!-- ════════════════════════════════════════ -->
+    <!-- 10. AI USAGE DISCLOSURE -->
+    <!-- ════════════════════════════════════════ -->
+    <div class="section-tag">10 — AI Usage Disclosure</div>
+    <h1>AI Tools &amp; Usage</h1>
+
+    <div class="callout warn">
+        <p><strong>Transparency Notice:</strong> All AI usage will be documented honestly. Every AI-generated component will be reviewed, understood, modified, and integrated by team members. No AI output is used as-is without understanding.</p>
+    </div>
+
+    <h2>AI Usage Log</h2>
+    <table>
+        <tr>
+            <th>AI Tool</th>
+            <th>Purpose of Use</th>
+            <th>AI-Generated Output</th>
+            <th>Student Contribution / Modification</th>
+        </tr>
+        <tr>
+            <td>Google Gemini / Claude</td>
+            <td>Game concept brainstorming &amp; design document structure</td>
+            <td>Initial concept ideas, document formatting</td>
+            <td>Selected and refined the "Fractured Dimension + Math Puzzles" concept. Modified all content to match team's vision. Wrote original theme interpretation.</td>
+        </tr>
+        <tr>
+            <td>Google Gemini / Claude / ChatGPT</td>
+            <td>C# coding assistance for Unity scripts</td>
+            <td>Base script templates for player controller, puzzle system, gravity manager</td>
+            <td><em>[To be filled — describe how scripts were modified, debugged, and integrated]</em></td>
+        </tr>
+        <tr>
+            <td>Suno / Udio</td>
+            <td>Background music generation</td>
+            <td>Ambient music tracks</td>
+            <td><em>[To be filled — describe editing, mixing, selection process]</em></td>
+        </tr>
+        <tr>
+            <td>DALL·E / Midjourney</td>
+            <td>Concept art references</td>
+            <td>Visual reference images for art direction</td>
+            <td><em>[To be filled — describe how references guided actual 3D asset selection and level design]</em></td>
+        </tr>
+        <tr>
+            <td colspan="4" style="text-align:center; color: var(--text-muted); font-style:italic;">Additional rows to be added as development progresses</td>
+        </tr>
+    </table>
+
+    <h2>What the Team Created / Modified</h2>
+    <ul>
+        <li><strong>Game Concept Direction:</strong> Team selected, refined, and defined the core concept</li>
+        <li><strong>Level Design:</strong> All level layouts, puzzle placements, and pacing designed by team</li>
+        <li><strong>Puzzle Design:</strong> Math problems, difficulty curves, and physical implementations designed by team</li>
+        <li><strong>Unity Scene Assembly:</strong> All scenes built, lit, and polished by team in Unity Editor</li>
+        <li><strong>Code Integration:</strong> All scripts reviewed, understood, debugged, and modified by team</li>
+        <li><strong>Testing &amp; Iteration:</strong> All playtesting and adjustments performed by team</li>
+        <li><strong>Final Build:</strong> Build configuration, testing, and packaging done by team</li>
+    </ul>
+
+    <div class="page-break"></div>
+
+    <!-- ════════════════════════════════════════ -->
+    <!-- 11. SUBMISSION CHECKLIST -->
+    <!-- ════════════════════════════════════════ -->
+    <div class="section-tag">11 — Submission Checklist</div>
+    <h1>Deliverables</h1>
+
+    <table>
+        <tr><th style="width:50px;">✓</th><th>Deliverable</th><th>Format</th><th>Status</th></tr>
+        <tr>
+            <td>☐</td>
+            <td>Design Showcase Video (30–60 sec)</td>
+            <td>.mp4</td>
+            <td><span class="status-badge draft">Pending</span></td>
+        </tr>
+        <tr>
+            <td>☐</td>
+            <td>Source Files (Unity Project)</td>
+            <td>.zip / Git repo</td>
+            <td><span class="status-badge draft">Pending</span></td>
+        </tr>
+        <tr>
+            <td>☐</td>
+            <td>Playable Game Build</td>
+            <td>.exe (Windows)</td>
+            <td><span class="status-badge draft">Pending</span></td>
+        </tr>
+        <tr>
+            <td>☐</td>
+            <td>Game Design Document</td>
+            <td>.pdf (this document)</td>
+            <td><span class="status-badge draft">In Progress</span></td>
+        </tr>
+        <tr>
+            <td>☐</td>
+            <td>AI Usage Disclosure &amp; Log</td>
+            <td>Included in this document</td>
+            <td><span class="status-badge draft">In Progress</span></td>
+        </tr>
+        <tr>
+            <td>☐</td>
+            <td>Gameplay Video (30–60 sec)</td>
+            <td>.mp4</td>
+            <td><span class="status-badge draft">Pending</span></td>
+        </tr>
+        <tr>
+            <td>☐</td>
+            <td>2–5 Screenshots</td>
+            <td>.png</td>
+            <td><span class="status-badge draft">Pending</span></td>
+        </tr>
+    </table>
+
+    <!-- ════════════════════════════════════════ -->
+    <!-- 12. TEAM APPROVAL -->
+    <!-- ════════════════════════════════════════ -->
+    <hr class="divider">
+
+    <div class="section-tag">12 — Team Approval</div>
+    <h1>Sign-Off</h1>
+
+    <p>All team members must review and approve this document before development begins.</p>
+
+    <table>
+        <tr><th>Team Member</th><th>Role</th><th>Signature / Approval</th><th>Date</th></tr>
+        <tr>
+            <td><em>[Name]</em></td>
+            <td><em>[Lead Developer / Designer / etc.]</em></td>
+            <td></td>
+            <td></td>
+        </tr>
+        <tr>
+            <td><em>[Name]</em></td>
+            <td><em>[Role]</em></td>
+            <td></td>
+            <td></td>
+        </tr>
+        <tr>
+            <td><em>[Name]</em></td>
+            <td><em>[Role]</em></td>
+            <td></td>
+            <td></td>
+        </tr>
+        <tr>
+            <td><em>[Name]</em></td>
+            <td><em>[Role]</em></td>
+            <td></td>
+            <td></td>
+        </tr>
+    </table>
+
+    <!-- Footer -->
+    <div class="doc-footer">
+        <p>FRACTURE — Game Design Document v1.0 — DRAFT</p>
+        <p>Senior Category (14–16 Years) — August 2026</p>
+        <p style="margin-top: 10px; font-size: 11px; color: var(--text-muted);">
+            This document is confidential to the development team.<br>
+            To save as PDF: Open in browser → Click "SAVE AS PDF" button or press Ctrl+P → Save as PDF
+        </p>
+    </div>
+
+</div>
+
+</body>
+</html>
